@@ -2,6 +2,7 @@ import { app, BrowserWindow, systemPreferences } from "electron"
 import { Effect } from "effect"
 import { WindowRpcs } from "../../shared/ipc-rpc"
 import { IpcPortHandoff } from "../ipc-transport"
+import { ApplicationLifecycle } from "../lifecycle"
 import { Toasts } from "../notifications"
 import {
   getPinchZoomEnabled,
@@ -24,6 +25,7 @@ import { sender } from "./context"
 export const windowHandlers = WindowRpcs.toLayer(
   Effect.gen(function* () {
     const handoff = yield* IpcPortHandoff
+    const lifecycle = yield* ApplicationLifecycle.Service
 
     return WindowRpcs.of({
       WindowRequestAttention: (_args, context) =>
@@ -51,6 +53,12 @@ export const windowHandlers = WindowRpcs.toLayer(
         Effect.sync(() => focusWindow(BrowserWindow.fromWebContents(sender(handoff, context)), app)),
       WindowShow: (_args, context) =>
         Effect.sync(() => showWindow(BrowserWindow.fromWebContents(sender(handoff, context)))),
+      WindowOpenSettings: ({ url }) =>
+        Effect.sync(() => {
+          lifecycle.openSettingsWindow(url)
+
+          return true
+        }),
       WindowGetZoomFactor: (_args, context) => Effect.sync(() => sender(handoff, context).getZoomFactor()),
       WindowSetZoomFactor: ({ factor }, context) =>
         Effect.sync(() => {
