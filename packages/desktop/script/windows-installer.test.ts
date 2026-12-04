@@ -36,7 +36,7 @@ async function harness() {
   }
 
   // Compiles the custom include with the template's flags and messages around one section body.
-  const compile = async (name: string, section: string) => {
+  const compile = async (name: string, section: string, unpackedSize = 1) => {
     const script = path.join(dir, `${name}.nsi`)
     const exe = path.join(dir, `${name}.exe`)
     await Bun.write(
@@ -49,6 +49,7 @@ OutFile "${exe}"
 !addincludedir "${path.join(nsisTemplatesDir, "include")}"
 !include LogicLib.nsh
 !include StdUtils.nsh
+!include FileFunc.nsh
 ${flags.build()}
 LoadLanguageFile "\${NSISDIR}\\Contrib\\Language files\\English.nlf"
 LangString appRunning \${LANG_ENGLISH} "running"
@@ -62,7 +63,7 @@ LangString appCannotBeClosed \${LANG_ENGLISH} "cannot close"
 !define SHORTCUT_NAME "OpenCode Installer Test"
 !define APP_64 "${path.join(dir, "app.7z")}"
 !define APP_64_HASH "${payloadHash}"
-!define APP_64_UNPACKED_SIZE 1
+!define APP_64_UNPACKED_SIZE ${unpackedSize}
 ; The shared-directory migration is a one-click path; the tests exercise that branch.
 !define ONE_CLICK
 !include "${config.nsis?.include}"
@@ -77,7 +78,16 @@ SectionEnd
     return exe
   }
 
-  return { dir, run, compile, compiler, plugins, nsisTemplatesDir, config, cleanup: () => rm(dir, { recursive: true, force: true }) }
+  return {
+    dir,
+    run,
+    compile,
+    compiler,
+    plugins,
+    nsisTemplatesDir,
+    config,
+    cleanup: () => rm(dir, { recursive: true, force: true }),
+  }
 }
 
 windows(
@@ -205,6 +215,135 @@ windows(
         expect(await readdir(root), item.name).toEqual(["app"])
       }
     } finally {
+      await installer.cleanup()
+    }
+  },
+  120_000,
+)
+
+// The running app stages its downloaded update with --stage on every start until the update installs. A complete
+// copy of this payload is kept, even when the disk is too full to unpack it again; anything else beside the install
+// directory is replaced with a fresh one.
+const staged = `update-${payloadHash.slice(0, 16)}`
+
+const stageCases = [
+  {
+    name: "unpacks a payload that is not staged yet",
+    install: "app",
+    full: false,
+    staged: {},
+    code: 0,
+    expected: { [`app.${staged}`]: "new" },
+  },
+  {
+    name: "keeps the payload an earlier start staged",
+    install: "app",
+    full: false,
+    staged: { [`app.${staged}`]: "kept" },
+    code: 0,
+    expected: { [`app.${staged}`]: "kept" },
+  },
+  {
+    name: "replaces an update staged from another payload",
+    install: "app",
+    full: false,
+    staged: { "app.update-FEDCBA9876543210": "other" },
+    code: 0,
+    expected: { [`app.${staged}`]: "new" },
+  },
+  {
+    name: "replaces staging that never finished",
+    install: "app",
+    full: false,
+    staged: { "app.staging": "partial" },
+    code: 0,
+    expected: { [`app.${staged}`]: "new" },
+  },
+  {
+    name: "keeps the payload staged beside the directory a shared install moves to",
+    install: "@opencodedesktop",
+    full: false,
+    staged: { [`@opencodedesktop.${staged}`]: "old", [`ai.opencode.desktop.${staged}`]: "kept" },
+    code: 0,
+    expected: { [`ai.opencode.desktop.${staged}`]: "kept" },
+  },
+  {
+    name: "keeps the payload staged when the disk is too full to unpack it",
+    install: "app",
+    full: true,
+    staged: { [`app.${staged}`]: "kept" },
+    code: 0,
+    expected: { [`app.${staged}`]: "kept" },
+  },
+  {
+    name: "stages nothing when the disk is too full",
+    install: "app",
+    full: true,
+    staged: { "app.update-FEDCBA9876543210": "other" },
+    code: 2,
+    expected: { "app.update-FEDCBA9876543210": "other" },
+  },
+]
+
+windows(
+  "stages each payload once beside the install directory",
+  async () => {
+    const installer = await harness()
+    const registry = (args: string[]) => installer.run(["reg.exe", ...args, "/f"])
+    const payload = path.join(installer.dir, "payload")
+
+    try {
+      await Bun.write(path.join(payload, "OpenCode.exe"), "new")
+      await Bun.write(path.join(payload, "resources/app.asar"), "new")
+
+      // Git Bash puts GNU tar first on PATH in CI, and only Windows' bsdtar writes 7z.
+      const archive = await installer.run([
+        path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"),
+        "-c",
+        "-f",
+        path.join(installer.dir, "app.7z"),
+        "--format",
+        "7zip",
+        "--options",
+        "7zip:compression=store",
+        "-C",
+        payload,
+        "OpenCode.exe",
+        "resources",
+      ])
+
+      expect(archive.code, archive.stderr).toBe(0)
+
+      const section = `  !define INSTALL_REGISTRY_KEY "${uninstallKey}"
+  !insertmacro preInit
+  SetErrorLevel 3`
+
+      const exe = await installer.compile("stage", section)
+      // Needs about 4 TB free, more than any test machine has.
+      const full = await installer.compile("stage-full", section, 2_147_483_647)
+
+      for (const item of stageCases) {
+        const root = path.join(installer.dir, item.name.replaceAll(" ", "-"))
+        const install = path.join(root, item.install)
+        await Bun.write(path.join(install, "OpenCode.exe"), "old")
+        await Promise.all(
+          Object.entries(item.staged).map(([name, content]) =>
+            Bun.write(path.join(root, name, "OpenCode.exe"), content),
+          ),
+        )
+
+        await registry(["add", `HKCU\\${uninstallKey}`, "/v", "InstallLocation", "/d", install])
+
+        expect((await installer.run([item.full ? full : exe, "--stage"])).code, item.name).toBe(item.code)
+        expect((await readdir(root)).toSorted(), item.name).toEqual(
+          [item.install, ...Object.keys(item.expected)].toSorted(),
+        )
+
+        for (const [name, content] of Object.entries(item.expected))
+          expect(await Bun.file(path.join(root, name, "OpenCode.exe")).text(), item.name).toBe(content)
+      }
+    } finally {
+      await installer.run(["reg.exe", "delete", `HKCU\\${uninstallKey}`, "/f"])
       await installer.cleanup()
     }
   },
@@ -392,9 +531,14 @@ windows(
       const instExe = path.join(installer.dir, "inst.exe")
       await Bun.write(dummyPayload, new Uint8Array([0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]))
       await compileStdin(
-        ["Unicode true", "RequestExecutionLevel user", "SilentInstall silent", `OutFile "${uninstExe}"`, "Section", "SectionEnd"].join(
-          "\n",
-        ),
+        [
+          "Unicode true",
+          "RequestExecutionLevel user",
+          "SilentInstall silent",
+          `OutFile "${uninstExe}"`,
+          "Section",
+          "SectionEnd",
+        ].join("\n"),
       )
 
       const langConfig = new LangConfigurator({ multiLanguageInstaller: false })

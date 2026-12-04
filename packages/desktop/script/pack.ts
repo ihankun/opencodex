@@ -47,8 +47,8 @@ if (!app && installer) {
   // electron-builder writes the installer and its update metadata (latest*.yml and blockmaps) from out/.
   await $`bunx electron-builder ${os === "mac" ? [...flags, "-c.mac.identity=null"] : flags}`
 
-  const files = (await readdir("dist")).filter((file) =>
-    /\.(exe|dmg|zip|AppImage|deb|rpm|blockmap)$/.test(file) || /^latest(-mac|-linux)?\.yml$/.test(file),
+  const files = (await readdir("dist")).filter(
+    (file) => /\.(exe|dmg|zip|AppImage|deb|rpm|blockmap)$/.test(file) || /^latest(-mac|-linux)?\.yml$/.test(file),
   )
 
   await Promise.all(files.map((file) => cp(path.join("dist", file), path.join(out, file))))
@@ -78,7 +78,8 @@ if (!app && !installer && os === "win") {
 }
 
 // electron-builder writes resources/app-update.yml only for dmg, zip and nsis targets, not for --dir builds.
-// electron-updater reads its feed from that file, so write the one those targets would.
+// electron-updater reads its feed from that file, so write the one those targets would: every publish option, as JSON
+// scalars are valid YAML.
 async function writeUpdateConfig(resources: string) {
   const config = getConfig()
   const publish = config.publish

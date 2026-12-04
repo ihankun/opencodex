@@ -1,5 +1,5 @@
 import { Title } from "@solidjs/meta"
-import { createEffect, createMemo, Show, startTransition, Suspense, type ParentProps } from "solid-js"
+import { createEffect, createMemo, Show, Suspense, type ParentProps } from "solid-js"
 import { createStore } from "solid-js/store"
 import { createMediaQuery } from "@solid-primitives/media"
 import { ResizeHandle } from "@opencode/ui/resize-handle"
@@ -17,9 +17,6 @@ import { PluginServerCover } from "@/runtime/plugin/server-shell"
 import { PluginSlot } from "@/runtime/plugin/render"
 import { COMMAND_SEARCH_ID, useCommand } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
-import { useGlobal } from "@/runtime/server/runtime"
-import { useServers } from "@/runtime/server/registry"
-import { useTabs } from "@/shell/tabs/tabs"
 import {
   CollapsedSidebarToggle,
   collapsedSidebarToggleEnd,
@@ -30,6 +27,7 @@ import { createPanelMotion, guardClosingFocus, panelOpacity, setPanelResizing } 
 import { createSidebarPeek } from "@/shell/sidebar-peek"
 import { windowDragEnabled } from "@/session/header/drag-area"
 import "./window-effects.css"
+import { useLayout } from "@/shell/state/layout"
 
 type SidebarPose = { closed: number; peek: number | undefined }
 
@@ -139,9 +137,7 @@ function MainShell(props: ParentProps) {
   const command = useCommand()
   const language = useLanguage()
   const dialog = useDialog()
-  const global = useGlobal()
-  const servers = useServers()
-  const tabs = useTabs()
+  const layout = useLayout()
   const mobile = createMediaQuery("(max-width: 767px)")
 
   createTipToasts()
@@ -149,12 +145,10 @@ function MainShell(props: ParentProps) {
   useDeepLinks()
 
   const [state, setState] = createStore<{
-    tabsWidth: number
     tabsMount: HTMLElement | undefined
     tabsAside: HTMLElement | undefined
     tabsPanel: HTMLElement | undefined
   }>({
-    tabsWidth: 240,
     tabsMount: undefined,
     tabsAside: undefined,
     tabsPanel: undefined,
@@ -220,17 +214,18 @@ function MainShell(props: ParentProps) {
       sidebar.closed = closed
       const aside = state.tabsAside
 
-      if (aside) aside.style.width = `${state.tabsWidth * (1 - closed)}px`
+      if (aside) aside.style.width = `${layout.tabsSidebar.width() * (1 - closed)}px`
 
       // Dims the contents, background included, as they leave and brightens them as they arrive.
       paintSidebarContents()
       paintCollapsedSlots(closed)
     },
     // The contents slide by their own width, which a peek widens past the docked sidebar's.
-    measure: () => measureSidebarToggles((state.tabsMount?.offsetWidth ?? state.tabsWidth) * sidebarHidden()),
+    measure: () =>
+      measureSidebarToggles((state.tabsMount?.offsetWidth ?? layout.tabsSidebar.width()) * sidebarHidden()),
     // A dock from a peek already shows the sidebar, so reduced motion has nothing to fade in.
     element: () => (peek.handedOff() ? undefined : state.tabsPanel),
-    distance: () => state.tabsWidth,
+    distance: () => layout.tabsSidebar.width(),
   })
 
   const peek = createSidebarPeek({
@@ -275,24 +270,8 @@ function MainShell(props: ParentProps) {
       title: language.t("command.palette"),
       hidden: true,
       onSelect: async () => {
-        const conn = servers.visible.find((item) => servers.current(item)) ?? servers.visible[0]
-
-        if (!conn) return
-        const { HomeCommandPalette } = await import("@/home/start/command-palette")
-        void dialog.show(() => (
-          <HomeCommandPalette
-            server={conn}
-            onSelectSession={(entry) => {
-              if (!entry.sessionID || !entry.directory || !entry.server) return
-              const sessionID = entry.sessionID
-              const server = entry.server
-              global.serverCtx(server)?.projects.touch(entry.project?.worktree ?? entry.directory)
-              void startTransition(() => {
-                tabs.select(tabs.addSessionTab({ server, sessionId: sessionID }))
-              })
-            }}
-          />
-        ))
+        const { DialogCommandPalette } = await import("@/shell/commands/dialog")
+        void dialog.show(() => <DialogCommandPalette />)
       },
     },
   ])
@@ -354,8 +333,8 @@ function MainShell(props: ParentProps) {
             data-peek={peek.shown() ? "" : undefined}
             style={{
               "--sidebar-peek-width": peek.shown()
-                ? `calc(${state.tabsWidth}px + var(--shell-inline-inset, 8px))`
-                : `${state.tabsWidth}px`,
+                ? `calc(${layout.tabsSidebar.width()}px + var(--shell-inline-inset, 8px))`
+                : `${layout.tabsSidebar.width()}px`,
             }}
             ref={(element) => setState("tabsAside", element)}
             class="relative z-10 h-full min-h-0 shrink-0"
@@ -399,10 +378,10 @@ function MainShell(props: ParentProps) {
             <Show when={preferences.appearance.sidebarOpen()}>
               <ResizeHandle
                 direction="horizontal"
-                size={state.tabsWidth}
+                size={layout.tabsSidebar.width()}
                 min={136}
                 max={640}
-                onResize={(width) => setState("tabsWidth", width)}
+                onResize={layout.tabsSidebar.resize}
                 onDraggingChange={setPanelResizing}
               />
             </Show>

@@ -27,6 +27,8 @@ export function settingsSearchIndex(input: {
   mobile: boolean
   /** Whether the desktop host can apply a native window effect. */
   windowEffects?: boolean
+  /** The New question UI is switched off, so the classic dock's settings apply. */
+  classicQuestions: boolean
   translate: ReturnType<typeof useLanguage>["t"]
   plugins?: readonly SettingsSearchPlugin[]
 }) {
@@ -104,6 +106,8 @@ export function settingsSearchIndex(input: {
     if (entry.available === "mobile" && !input.mobile) return
 
     if (entry.requires === "window-effects" && !input.windowEffects) return
+
+    if (entry.available === "classic-questions" && !input.classicQuestions) return
     add(entry, { type: "root", tab: entry.tab, target: entry.target }, "")
   })
   plugins.forEach((item) => {
