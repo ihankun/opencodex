@@ -45,7 +45,10 @@ if (app) {
 
 if (!app && installer) {
   // electron-builder writes the installer and its update metadata (latest*.yml and blockmaps) from out/.
-  await $`bunx electron-builder ${os === "mac" ? [...flags, "-c.mac.identity=null"] : flags}`
+  // Local macOS installers are ad-hoc signed unless an identity is named. A stable identity keeps macOS
+  // Keychain and Files-and-Folders grants across rebuilds; released builds are signed by the workflow.
+  const macIdentity = `-c.mac.identity=${process.env.OPENCODE_DESKTOP_SIGN_IDENTITY || "null"}`
+  await $`bunx electron-builder ${os === "mac" ? [...flags, macIdentity] : flags}`
 
   const files = (await readdir("dist")).filter(
     (file) => /\.(exe|dmg|zip|AppImage|deb|rpm|blockmap)$/.test(file) || /^latest(-mac|-linux)?\.yml$/.test(file),

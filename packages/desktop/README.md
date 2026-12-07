@@ -26,6 +26,19 @@ bun run build && bun run pack
 bun run package
 ```
 
+Local macOS installers are ad-hoc signed unless `OPENCODE_DESKTOP_SIGN_IDENTITY` names a code-signing
+identity, for example a self-signed certificate created in Keychain Access (Certificate Assistant → Create
+a Certificate, Code Signing) and trusted for code signing:
+
+```bash
+OPENCODE_DESKTOP_SIGN_IDENTITY="OpenCodex Local Signing" bun run package
+```
+
+A stable identity keeps the app's macOS Keychain and Files-and-Folders grants across rebuilds; ad-hoc builds
+get a new identity each time and ask again. A self-signed identity is trusted only for the user who created
+it, so local-signed installers are for that machine: distribute the release workflow's notarized builds
+instead.
+
 Packaging bundles `packages/cli/dist/<target>`. A prod build whose CLI version differs from the app version is
 rebuilt automatically for the `latest` channel; build it yourself when it is missing. A `local` channel build
 registers `service-local.json`, which the desktop does not read:
