@@ -3,8 +3,12 @@
   background-color: transparent !important;
 }
 
-/* Only the session surfaces keep their own background; the chrome and its gutters show the material. */
-:root[data-window-effect] [data-slot="shell"],
+/* The material's blur radius belongs to the host, so the chrome's tint is what keeps it readable. A
+   transparent theme base still carries the theme's own hue, and its weight is tuned per scheme. */
+:root[data-window-effect] [data-slot="shell"] {
+  background-color: var(--window-effect-tint);
+}
+
 :root[data-window-effect] [data-slot="shell-main"] {
   background-color: transparent;
 }
@@ -28,10 +32,14 @@
 /* The chrome's copy follows the resolved color scheme: white on dark materials, black on light ones. */
 :root[data-color-scheme="dark"][data-window-effect] {
   --window-effect-chrome: #fff;
+  /* The dark theme needs more tint than the light one so a bright wallpaper behind the window cannot
+     wash the chrome out. */
+  --window-effect-tint: color-mix(in srgb, var(--v2-background-bg-deep) 78%, transparent);
 }
 
 :root[data-color-scheme="light"][data-window-effect] {
   --window-effect-chrome: #000;
+  --window-effect-tint: color-mix(in srgb, var(--v2-background-bg-deep) 58%, transparent);
 }
 
 :root[data-window-effect] [data-slot="vertical-tabs-mount"] :is(
