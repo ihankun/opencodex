@@ -212,8 +212,13 @@ const navigationSchema = Persistence.struct({
     Persistence.struct({
       line1: rowItemsSchema,
       line2: rowItemsSchema,
+      line3: Persistence.optional(rowItemsSchema),
       hidden: rowItemsSchema,
-      forms: Persistence.struct({ branch: Schema.Literals(ITEM_FORMS), server: Schema.Literals(ITEM_FORMS) }),
+      forms: Persistence.struct({
+        branch: Schema.Literals(ITEM_FORMS),
+        worktree: Persistence.optional(Schema.Literals(ITEM_FORMS)),
+        server: Schema.Literals(ITEM_FORMS),
+      }),
     }),
   ),
   show: Persistence.optional(Schema.Literals(SHOW_COUNTS)),
