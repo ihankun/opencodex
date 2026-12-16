@@ -1,4 +1,4 @@
-//! OpenCode-specific `rune_update` configuration: dual-protocol `AnomalyFeed`
+//! OpenCodex-specific `rune_update` configuration: dual-protocol `AnomalyFeed`
 //! (`anoma.ly/release` and `opencode.ai/update`), trust policies, and host hooks.
 
 use std::sync::Arc;
@@ -8,7 +8,12 @@ use rune_update::config::{
     DEFAULT_CHECK_INTERVAL, DEFAULT_INITIAL_DELAY, DEFAULT_MANIFEST_TIMEOUT,
     UpdaterConfig as RuneUpdaterConfig,
 };
-const DEFAULT_SERVICE_URL: &str = "https://opencode.ai/update";
+/// The fork has no update service that speaks the `rune_update` feed protocol yet. Keep its URL
+/// pointed at the fork repository so a future change can never fetch official OpenCode builds.
+const DEFAULT_SERVICE_URL: &str = "https://github.com/ihankun/opencodex";
+/// Whether this build checks for updates at all. OpenCodex releases are not served from a compatible
+/// feed yet, and upstream's feed would install OpenCode builds, so the fork keeps its updater idle.
+pub(crate) const UPDATES_ENABLED: bool = false;
 use rune_update::feed::{AnomalyFeed, AnomalyProtocol, Feed, allowed_update_url, is_loopback_http};
 use rune_update::hooks::{ExternalOpen, ProfileLease, UpdateHooks};
 use rune_update::model::BuildChannel;
@@ -17,11 +22,11 @@ use rune_update::trust::{MacTeamPolicy, SignatureMode, TrustPolicy, WindowsPubli
 #[cfg(target_os = "linux")]
 use crate::config_os::{linux_package_name, linux_wm_class};
 
-/// Channel bundle IDs eligible for macOS team updates (`packages/desktop/src/main/identity.ts`).
+/// Channel bundle IDs eligible for macOS team updates.
 pub const TEAM_BUNDLE_ID: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-    Some(ch) if matches!(ch.as_bytes(), b"stable") => "ai.opencode.desktop",
-    Some(ch) if matches!(ch.as_bytes(), b"beta") => "anomaly.opencode-rune.beta",
-    _ => "ai.opencode.desktop.dev",
+    Some(ch) if matches!(ch.as_bytes(), b"stable") => "ai.opencodex.desktop",
+    Some(ch) if matches!(ch.as_bytes(), b"beta") => "ai.opencodex.desktop.beta",
+    _ => "ai.opencodex.desktop.dev",
 };
 
 const MAC_SIGNING_TEAM: &str = "5NZ4Q7NXJ4";
@@ -29,12 +34,12 @@ pub(crate) const LEGACY_ENV_PREFIX: &str = "OPENCODE_UPDATE";
 const HELPER_PREFIX: &str = "opencode-update-helper-";
 
 pub(crate) const GUI_EXE_NAMES: &[&str] = &[
-    "OpenCode",
-    "OpenCode Dev",
+    "OpenCodex",
+    "OpenCodex Dev",
+    "OpenCodex Beta",
     "opencode-desktop",
     "opencode-dev",
     "opencode-dev-local",
-    "opencode-rune",
 ];
 
 pub(crate) const EXCLUDED_SIBLING_BINARIES: &[&str] = &[

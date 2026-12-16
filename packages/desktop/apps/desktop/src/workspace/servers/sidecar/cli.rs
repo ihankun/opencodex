@@ -547,7 +547,7 @@ fn find_official_staged_cli() -> Option<PathBuf> {
 fn find_official_app_cli() -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     #[cfg(target_os = "macos")]
-    for app in ["OpenCode.app", "OpenCode Beta.app", "OpenCode Dev.app"] {
+    for app in ["OpenCodex.app", "OpenCodex Beta.app", "OpenCodex Dev.app"] {
         candidates.push(PathBuf::from("/Applications").join(app).join("Contents/Resources/opencode-cli"));
         if let Some(home) = rune::dirs::home_from(|k| std::env::var_os(k)) {
             candidates.push(home.join("Applications").join(app).join("Contents/Resources/opencode-cli"));
@@ -555,12 +555,20 @@ fn find_official_app_cli() -> Option<PathBuf> {
     }
     #[cfg(windows)]
     if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
-        for app in ["OpenCode", "OpenCode Beta", "OpenCode Dev"] {
+        for app in [
+            "ai.opencodex.desktop",
+            "ai.opencodex.desktop.beta",
+            "ai.opencodex.desktop.dev",
+            "OpenCodex",
+            "OpenCodex Beta",
+            "OpenCodex Dev",
+            "@opencodedesktop",
+        ] {
             candidates.push(local.join("Programs").join(app).join("resources").join("opencode-cli.exe"));
         }
     }
     #[cfg(target_os = "linux")]
-    for dir in ["/opt/OpenCode", "/opt/OpenCode Beta", "/opt/OpenCode Dev"] {
+    for dir in ["/opt/OpenCodex", "/opt/OpenCodex Beta", "/opt/OpenCodex Dev"] {
         candidates.push(PathBuf::from(dir).join("resources").join("opencode-cli"));
     }
     candidates.into_iter().find(|p| p.is_file())

@@ -1,4 +1,4 @@
-//! Migrate per-user Electron installs (`OpenCode` and `OpenCode Dev`) from
+//! Migrate per-user Electron installs (`OpenCodex` and `OpenCodex Dev`) from
 //! `packages/desktop/resources/windows/installer.nsh`.
 
 use std::{
@@ -31,14 +31,14 @@ pub(super) struct ChannelSpec {
 pub(super) const CHANNELS: &[ChannelSpec] = &[
     ChannelSpec {
         app_id: STABLE_ID,
-        exe: "OpenCode.exe",
-        uninstaller: "Uninstall OpenCode.exe",
+        exe: "OpenCodex.exe",
+        uninstaller: "Uninstall OpenCodex.exe",
         guid: "d074f30d-5f88-5885-b075-be1348cc7676",
     },
     ChannelSpec {
         app_id: DEV_ID,
-        exe: "OpenCode Dev.exe",
-        uninstaller: "Uninstall OpenCode Dev.exe",
+        exe: "OpenCodex Dev.exe",
+        uninstaller: "Uninstall OpenCodex Dev.exe",
         guid: "b82a3793-6cb8-5d2a-9ed8-4e6f2297ac4b",
     },
 ];
@@ -274,9 +274,9 @@ fn leave_shared(spec: ChannelSpec, pspec: &ru::ProductSpec, dir: &Path) -> Resul
             .file_name()
             .to_string_lossy()
             .to_ascii_lowercase();
-        if name == "opencode.exe"
+        if name == "opencodex.exe"
             || (name.ends_with(".exe")
-                && (name.starts_with("opencode ") || name.starts_with("uninstall ")))
+                && (name.starts_with("opencodex ") || name.starts_with("uninstall ")))
         {
             return Ok(());
         }

@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Builds OpenCode.app / OpenCode Dev.app into OUT, ad-hoc signed, for the desktop release and PR
+# Builds OpenCodex.app / OpenCodex Dev.app into OUT, ad-hoc signed, for the desktop release and PR
 # workflows. opencode-rune-sign-macos.sh signs it with the Developer ID afterwards. Local dev
-# installs (ai.opencode.desktop.local) use apps/desktop/scripts/bundle.sh and are never touched here.
+# installs (ai.opencodex.desktop.local) use apps/desktop/scripts/bundle.sh and are never touched here.
 #
 #   apps/desktop/scripts/build-app.sh OUT
 #
 # Environment:
 #   OPENCODE_RUNE_VERSION        (stamped into apps/desktop/Cargo.toml first)
 #   OPENCODE_RUNE_BUILD_CHANNEL  (compiled in; `opencode-desktop --version` prints both)
-#   OPENCODE_RUNE_APP_NAME       (default: "OpenCode" on stable, "OpenCode Dev" on dev/other)
-#   OPENCODE_RUNE_EXECUTABLE     (default: "OpenCode" on stable, "OpenCode Dev" on dev, "opencode-desktop" on other)
+#   OPENCODE_RUNE_APP_NAME       (default: "OpenCodex" on stable, "OpenCodex Dev" on dev/other)
+#   OPENCODE_RUNE_EXECUTABLE     (default: "OpenCodex" on stable, "OpenCodex Dev" on dev, "opencode-desktop" on other)
 #   OPENCODE_RUNE_SQUIRREL_BRIDGE (1 bundles the minimal Squirrel.framework ShipIt relaunch shim for
 #                                 Electron -> Rune cutover; default: 1 on stable/dev, 0 on beta/other)
 #   OPENCODE_RUNE_LEGACY_MACOS_TRAMPOLINE (1 bundles a signed Mach-O exec trampoline at
 #                                 Contents/MacOS/opencode-desktop when CFBundleExecutable differs so
 #                                 live dev Rune builds such as 0.0.0-dev-1450 can stage and apply
 #                                 in-place updates; default: 1 on dev, 0 on stable/beta/other)
-#   OPENCODE_RUNE_BUNDLE_ID      (default: "ai.opencode.desktop" on stable, "ai.opencode.desktop.dev" on dev,
-#                                 "ai.opencode.desktop.local" on other)
+#   OPENCODE_RUNE_BUNDLE_ID      (default: "ai.opencodex.desktop" on stable, "ai.opencodex.desktop.dev" on dev,
+#                                 "ai.opencodex.desktop.local" on other)
 #   OPENCODE_RUNE_ICON           (default: "$ROOT/apps/desktop/assets/icon-prod/icon.icns" on stable, plus its
 #                                 Liquid Glass icon.icon compiled to Assets.car when actool is there;
 #                                 "$ROOT/apps/desktop/assets/icon-dev/icon.icns" on dev/other)
@@ -59,41 +59,41 @@ OUT=${1:?usage: build-app.sh OUT}
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 # Match official OpenCode channel identities, executables, and icons (packages/desktop/src/main/identity.ts).
 # Squirrel.Mac renames the installed bundle to <CFBundleExecutable>.app on update, so packaged stable/dev
-# channels keep Electron's CFBundleExecutable ("OpenCode" / "OpenCode Dev") and ship a minimal
+# channels keep Electron's CFBundleExecutable ("OpenCodex" / "OpenCodex Dev") and ship a minimal
 # Squirrel.framework ShipIt relaunch shim for the one-time Electron -> Rune cutover.
 case "$OPENCODE_RUNE_BUILD_CHANNEL" in
   stable)
-    PRODUCT_NAME=OpenCode
-    DEFAULT_EXE_NAME=OpenCode
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop
-    DEFAULT_URL_SCHEME=opencode
+    PRODUCT_NAME=OpenCodex
+    DEFAULT_EXE_NAME=OpenCodex
+    DEFAULT_BUNDLE_ID=ai.opencodex.desktop
+    DEFAULT_URL_SCHEME=opencodex
     ICON_DIR=$ROOT/apps/desktop/assets/icon-prod
     DEFAULT_SQUIRREL_BRIDGE=1
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
   dev)
-    PRODUCT_NAME="OpenCode Dev"
-    DEFAULT_EXE_NAME="OpenCode Dev"
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop.dev
-    DEFAULT_URL_SCHEME=opencode
+    PRODUCT_NAME="OpenCodex Dev"
+    DEFAULT_EXE_NAME="OpenCodex Dev"
+    DEFAULT_BUNDLE_ID=ai.opencodex.desktop.dev
+    DEFAULT_URL_SCHEME=opencodex
     ICON_DIR=$ROOT/apps/desktop/assets/icon-dev
     DEFAULT_SQUIRREL_BRIDGE=1
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=1
     ;;
   beta)
-    PRODUCT_NAME="OpenCode (Rune) Beta"
+    PRODUCT_NAME="OpenCodex Beta"
     DEFAULT_EXE_NAME=opencode-desktop
-    DEFAULT_BUNDLE_ID=anomaly.opencode-rune.beta
-    DEFAULT_URL_SCHEME=opencode-rune-beta
-    ICON_DIR=$ROOT/apps/desktop/assets
+    DEFAULT_BUNDLE_ID=ai.opencodex.desktop.beta
+    DEFAULT_URL_SCHEME=opencodex-beta
+    ICON_DIR=$ROOT/apps/desktop/assets/icon-prod
     DEFAULT_SQUIRREL_BRIDGE=0
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
   *)
-    PRODUCT_NAME="OpenCode Dev"
+    PRODUCT_NAME="OpenCodex Dev"
     DEFAULT_EXE_NAME=opencode-desktop
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop.local
-    DEFAULT_URL_SCHEME=opencode-local
+    DEFAULT_BUNDLE_ID=ai.opencodex.desktop.local
+    DEFAULT_URL_SCHEME=opencodex-local
     ICON_DIR=$ROOT/apps/desktop/assets/icon-dev
     DEFAULT_SQUIRREL_BRIDGE=0
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=0

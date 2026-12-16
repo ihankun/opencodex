@@ -94,7 +94,7 @@ impl ConnectHost for App {
     fn console_desktop_return(&self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            crate::launch::product().scheme().eq_ignore_ascii_case("opencode")
+            crate::launch::product().scheme().eq_ignore_ascii_case("opencodex")
         }
         #[cfg(target_arch = "wasm32")]
         {

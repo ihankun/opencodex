@@ -17,7 +17,7 @@
 //! then itself. Only the folder the uninstall entry names is ever deleted, never the browser
 //! engine every app with a browser pane shares, and while another build that keeps its settings
 //! in the same folders is installed (another release channel; a pull request's build keeps its
-//! own, `rune-opencode.pr-<N>`) they stay. `--plan` prints what would go and does nothing.
+//! own, `rune-opencodex.pr-<N>`) they stay. `--plan` prints what would go and does nothing.
 //!
 //! What it deletes is checked first: the install folder must hold the app and be none of the
 //! user's own folders; the updater's folders beside it are allow-listed by name; a data folder
@@ -258,7 +258,7 @@ fn plan(root: &Path, caches: bool, delete_data: bool) -> Plan {
 /// The data folders the flags ask for, each checked: inside the folder Windows names for it
 /// (`SHGetKnownFolderPath`, so no environment variable steers a delete; a `RUNE_DIRS_ROOT` run's
 /// own root instead), with no junction or link on the way down to it. A folder inside another
-/// that goes too goes with it (`%LOCALAPPDATA%\rune-opencode` holds `Cache` and `Logs`).
+/// that goes too goes with it (`%LOCALAPPDATA%\rune-opencodex` holds `Cache` and `Logs`).
 fn data_targets(caches: bool, delete_data: bool, exe: &Path) -> Result<Vec<PathBuf>, String> {
     let app = crate::dirs::app().ok_or("the app's folders aren't known")?;
     let rooted = app.is_rooted();
@@ -332,25 +332,22 @@ fn data_free(exe: &Path) -> Result<(), String> {
 }
 
 /// The data folder an installed build keeps (`dirs::app`), from its id: a pull request's build,
-/// stable and beta their own, dev (and a local build) `rune-opencode`; every build
-/// `rune-opencode` under this run's `RUNE_DIRS_ROOT`.
+/// stable and beta their own, dev (and a local build) `rune-opencodex`; every build
+/// `rune-opencodex` under this run's `RUNE_DIRS_ROOT`.
 fn folder_of(id: &str) -> String {
     if crate::dirs::rooted() {
-        return "rune-opencode".to_owned();
+        return "rune-opencodex".to_owned();
     }
-    if id == win_install::STABLE_ID || id == "anomaly.opencode-rune.stable" {
-        return "rune-opencode.stable".to_owned();
+    if id == win_install::STABLE_ID {
+        return "rune-opencodex.stable".to_owned();
     }
-    if id == "anomaly.opencode-rune.beta" {
-        return "rune-opencode.beta".to_owned();
+    if id == "ai.opencodex.desktop.beta" {
+        return "rune-opencodex.beta".to_owned();
     }
-    if let Some(n) = id
-        .strip_prefix("ai.opencode.desktop.pr.")
-        .or_else(|| id.strip_prefix("anomaly.opencode-rune.pr."))
-    {
-        return format!("rune-opencode.pr-{n}");
+    if let Some(n) = id.strip_prefix("ai.opencodex.desktop.pr.") {
+        return format!("rune-opencodex.pr-{n}");
     }
-    "rune-opencode".to_owned()
+    "rune-opencodex".to_owned()
 }
 
 /// Refuses `root` unless it can be an install folder: absolute and below a drive's top, not one

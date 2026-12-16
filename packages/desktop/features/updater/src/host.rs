@@ -205,7 +205,7 @@ fn decide_now(rooted: bool, harness_writes: bool) -> Decision {
 }
 
 pub fn is_suppressed() -> bool {
-    !start_decision().allowed()
+    !config::UPDATES_ENABLED || !start_decision().allowed()
 }
 
 const fn decision_str(decision: Decision) -> &'static str {
@@ -223,7 +223,7 @@ const fn decision_str(decision: Decision) -> &'static str {
 /// Explicitly omits feed URLs, `rolloutBucket`, raw error text, and filesystem paths.
 pub fn diagnostic_snapshot(s: &dyn UpdaterHost) -> DiagnosticSnapshot {
     let decision = start_decision();
-    let suppressed = !decision.allowed();
+    let suppressed = !config::UPDATES_ENABLED || !decision.allowed();
     let mut snap = DiagnosticSnapshot {
         phase: if suppressed {
             "disabled"
@@ -269,10 +269,11 @@ pub fn diagnostic_snapshot(s: &dyn UpdaterHost) -> DiagnosticSnapshot {
 }
 
 pub(crate) fn disabled_view() -> StateView {
-    let isolated = matches!(
-        start_decision(),
-        Decision::HarnessWindowSuppressed | Decision::ScratchRootSuppressed
-    );
+    let isolated = config::UPDATES_ENABLED
+        && matches!(
+            start_decision(),
+            Decision::HarnessWindowSuppressed | Decision::ScratchRootSuppressed
+        );
     StateView::plain("disabled", isolated.then(|| ISOLATED.to_owned()))
 }
 
@@ -297,7 +298,7 @@ pub fn poll_owed(s: &mut dyn UpdaterHost) {
     let Some(holds_profile) = opencode_storage::holds_profile() else {
         return;
     };
-    let allowed = start_decision().allowed();
+    let allowed = config::UPDATES_ENABLED && start_decision().allowed();
     if matches!(
         step(
             &mut s.updater_mut().state,
@@ -313,6 +314,9 @@ pub fn poll_owed(s: &mut dyn UpdaterHost) {
 }
 
 pub fn start_if_packaged(s: &mut dyn UpdaterHost) {
+    if !config::UPDATES_ENABLED {
+        return;
+    }
     let decision = start_decision();
     let allowed = decision.allowed();
     if !allowed {

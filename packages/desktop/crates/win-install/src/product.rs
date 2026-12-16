@@ -1,4 +1,4 @@
-//! OpenCode (Rune)'s per-channel Windows install identity and mapping to
+//! OpenCodex (Rune)'s per-channel Windows install identity and mapping to
 //! `rune_update::win_install::ProductSpec`.
 
 #![forbid(unsafe_code)]
@@ -12,21 +12,22 @@ pub const EXE: &str = "opencode-desktop.exe";
 /// The app's packaged library beside [`EXE`] (`apps/desktop-thin` + `apps/desktop-library`).
 pub const DLL: &str = "opencode-desktop.dll";
 /// Display publisher name shown in Apps & features and PE `CompanyName`.
-pub const PUBLISHER: &str = "OpenCode";
-pub const HOMEPAGE: &str = "https://opencode.ai";
-/// The official scheme and channel app IDs from `packages/desktop/electron-builder.config.ts`.
-pub const OPENCODE_SCHEME: &str = "opencode";
-pub const STABLE_ID: &str = "ai.opencode.desktop";
-pub const DEV_ID: &str = "ai.opencode.desktop.dev";
-pub const LOCAL_ID: &str = "ai.opencode.desktop.local";
+pub const PUBLISHER: &str = "OpenCodex";
+pub const HOMEPAGE: &str = "https://github.com/ihankun/opencodex";
+/// The OpenCodex scheme and channel app IDs from the fork's former
+/// `packages/desktop/electron-builder.config.ts`.
+pub const OPENCODE_SCHEME: &str = "opencodex";
+pub const STABLE_ID: &str = "ai.opencodex.desktop";
+pub const DEV_ID: &str = "ai.opencodex.desktop.dev";
+pub const LOCAL_ID: &str = "ai.opencodex.desktop.local";
 /// Internal single-instance lock namespace shared across upgrades.
-pub(crate) const FAMILY: &str = "anomaly.opencode-rune";
+pub(crate) const FAMILY: &str = "ai.opencodex.desktop";
 /// Pre-consolidation Windows Rune dev uninstall/registration ID, retained for migration.
 #[cfg(feature = "runtime")]
 pub(crate) const LEGACY_RUNE_ID: &str = "anomaly.opencode-rune";
 
 /// The release channel `channel` names when it is an app of its own beside dev's: `stable` or
-/// `beta` (`electron-builder.config.ts`).
+/// `beta`.
 pub fn side_by_side(channel: Option<&str>) -> Option<&'static str> {
     match channel {
         Some("stable") => Some("stable"),
@@ -38,16 +39,16 @@ pub fn side_by_side(channel: Option<&str>) -> Option<&'static str> {
 /// The name a build of `channel` shows when its title isn't set.
 pub fn default_name(channel: Option<&str>) -> &'static str {
     match side_by_side(channel) {
-        Some("stable") => "OpenCode",
-        Some(_) => "OpenCode (Rune) Beta",
-        None => "OpenCode Dev",
+        Some("stable") => "OpenCodex",
+        Some(_) => "OpenCodex Beta",
+        None => "OpenCodex Dev",
     }
 }
 
 fn default_id(channel: Option<&str>) -> &'static str {
     match channel {
         Some("stable") => STABLE_ID,
-        Some("beta") => "anomaly.opencode-rune.beta",
+        Some("beta") => "ai.opencodex.desktop.beta",
         Some("dev") => DEV_ID,
         _ => LOCAL_ID,
     }
@@ -57,7 +58,7 @@ fn default_linux_id(channel: Option<&str>) -> &'static str {
     match channel {
         Some("stable") => STABLE_ID,
         Some("dev") => DEV_ID,
-        Some("beta") => "opencode-rune",
+        Some("beta") => "ai.opencodex.desktop.beta",
         _ => LOCAL_ID,
     }
 }
@@ -65,8 +66,8 @@ fn default_linux_id(channel: Option<&str>) -> &'static str {
 fn default_scheme(channel: Option<&str>) -> &'static str {
     match channel {
         Some("stable" | "dev") => OPENCODE_SCHEME,
-        Some("beta") => "opencode-rune-beta",
-        _ => "opencode-local",
+        Some("beta") => "opencodex-beta",
+        _ => "opencodex-local",
     }
 }
 
@@ -205,8 +206,9 @@ impl Product {
             .with_homepage(HOMEPAGE)
             .with_accepted_artifacts(vec!["desktop-rune".to_owned(), "desktop".to_owned()])
             .with_allowed_existing_exes(vec![
-                "OpenCode.exe".to_owned(),
-                "OpenCode Dev.exe".to_owned(),
+                "OpenCodex.exe".to_owned(),
+                "OpenCodex Dev.exe".to_owned(),
+                "OpenCodex Beta.exe".to_owned(),
             ])
             .with_protected_data_dirs(protected_data_dirs);
         if self.id == LOCAL_ID {

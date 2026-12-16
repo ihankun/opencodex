@@ -1,4 +1,4 @@
-//! Browser entry for OpenCode (Rune): compiles `opencode-desktop` as a library for `wasm32`.
+//! Browser entry for OpenCodex (Rune): compiles `opencode-desktop` as a library for `wasm32`.
 
 #![forbid(unsafe_code)]
 

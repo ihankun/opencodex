@@ -1,4 +1,4 @@
-//! Read-only, channel-aware Electron OpenCode (`ai.opencode.desktop*`) browser cookie discovery
+//! Read-only, channel-aware Electron OpenCodex (`ai.opencodex.desktop*`) browser cookie discovery
 //! and silent per-OS decryption (`Partitions/opencode-browser`).
 //!
 //! Safety invariants:
@@ -25,7 +25,7 @@ use crate::protocol::WireCookie;
 /// Electron's persistent in-app browser partition folder (`PARTITION = "persist:opencode-browser"`).
 pub const ELECTRON_PARTITION_DIR: &str = "opencode-browser";
 
-/// Electron OpenCode channel derived from its `userData` folder name.
+/// Electron OpenCodex channel derived from its `userData` folder name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ElectronChannel {
     Stable,
@@ -36,14 +36,14 @@ pub enum ElectronChannel {
 impl ElectronChannel {
     pub fn from_user_data_dir(user_data: &Path) -> Self {
         match user_data.file_name().and_then(|n| n.to_str()) {
-            Some("ai.opencode.desktop.beta") => Self::Beta,
-            Some("ai.opencode.desktop.dev") => Self::Dev,
+            Some("ai.opencodex.desktop.beta") => Self::Beta,
+            Some("ai.opencodex.desktop.dev") => Self::Dev,
             _ => Self::Stable,
         }
     }
 }
 
-/// A discovered Electron OpenCode browser partition holding a cookie SQLite database.
+/// A discovered Electron OpenCodex browser partition holding a cookie SQLite database.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ElectronCookieSource {
     pub user_data: PathBuf,
@@ -111,18 +111,18 @@ pub fn discover_electron_source(official_dirs: &[PathBuf]) -> Option<ElectronCoo
     None
 }
 
-/// Channel-appropriate macOS login Keychain `(service, account)` pairs for Electron OpenCode.
+/// Channel-appropriate macOS login Keychain `(service, account)` pairs for Electron OpenCodex.
 #[cfg(target_os = "macos")]
 pub(super) fn macos_keychain_candidates(channel: ElectronChannel) -> &'static [(&'static str, &'static str)] {
     match channel {
-        ElectronChannel::Stable => &[("OpenCode Safe Storage", "OpenCode")],
+        ElectronChannel::Stable => &[("OpenCodex Safe Storage", "OpenCodex")],
         ElectronChannel::Beta => &[
-            ("OpenCode Beta Safe Storage", "OpenCode"),
-            ("OpenCode Beta Safe Storage", "OpenCode Beta"),
+            ("OpenCodex Beta Safe Storage", "OpenCodex"),
+            ("OpenCodex Beta Safe Storage", "OpenCodex Beta"),
         ],
         ElectronChannel::Dev => &[
-            ("OpenCode Dev Safe Storage", "OpenCode"),
-            ("OpenCode Dev Safe Storage", "OpenCode Dev"),
+            ("OpenCodex Dev Safe Storage", "OpenCodex"),
+            ("OpenCodex Dev Safe Storage", "OpenCodex Dev"),
         ],
     }
 }
@@ -132,23 +132,23 @@ pub(super) fn macos_keychain_candidates(channel: ElectronChannel) -> &'static [(
 pub(super) fn linux_keyring_candidates(channel: ElectronChannel) -> &'static [&'static str] {
     match channel {
         ElectronChannel::Stable => &[
-            "OpenCode Safe Storage",
-            "OpenCode",
-            "opencode",
+            "OpenCodex Safe Storage",
+            "OpenCodex",
+            "opencodex",
             "Chromium Safe Storage",
             "chromium",
         ],
         ElectronChannel::Beta => &[
-            "OpenCode Beta Safe Storage",
-            "OpenCode Beta",
-            "opencode-beta",
+            "OpenCodex Beta Safe Storage",
+            "OpenCodex Beta",
+            "opencodex-beta",
             "Chromium Safe Storage",
             "chromium",
         ],
         ElectronChannel::Dev => &[
-            "OpenCode Dev Safe Storage",
-            "OpenCode Dev",
-            "opencode-dev",
+            "OpenCodex Dev Safe Storage",
+            "OpenCodex Dev",
+            "opencodex-dev",
             "Chromium Safe Storage",
             "chromium",
         ],

@@ -1,4 +1,4 @@
-//! OpenCode (Rune) Windows install registration, legacy Rune adoption, and `opencode://`
+//! OpenCodex (Rune) Windows install registration, legacy Rune adoption, and `opencodex://`
 //! hand-back layered over `rune_update::win_install`.
 
 use std::path::{Path, PathBuf};
@@ -119,7 +119,7 @@ pub fn other_installs(p: &Product) -> Vec<String> {
 pub(super) fn in_opencode_family(name: &str) -> bool {
     name == STABLE_ID
         || name
-            .strip_prefix("ai.opencode.desktop.")
+            .strip_prefix("ai.opencodex.desktop.")
             .is_some_and(|rest| !rest.is_empty())
         || name
             .strip_prefix(LEGACY_RUNE_ID)
@@ -421,7 +421,7 @@ fn opencode_desktop() -> Option<PathBuf> {
     let uninstall = CURRENT_USER.open(ru::UNINSTALL_KEY).ok()?;
     let rank = |exe: &Path| {
         let name = exe.file_name()?.to_str()?;
-        ["opencode.exe", "opencode beta.exe", "opencode dev.exe"]
+        ["opencodex.exe", "opencodex beta.exe", "opencodex dev.exe"]
             .iter()
             .position(|known| name.eq_ignore_ascii_case(known))
     };

@@ -1,4 +1,4 @@
-# Builds OpenCode (Rune)'s Windows artifacts into -Out:
+# Builds OpenCodex (Rune)'s Windows artifacts into -Out:
 #
 #   OpenCode-Rune-<version>-windows-<arch>.tar.zst    the install folder (opencode-desktop.exe, opencode-desktop.dll,
 #                                                     i18n/ non-English locales, the toasts' icon, the licences), the updater's windows-<arch>-zst target
@@ -33,9 +33,9 @@
 #
 # Environment, as the macOS build reads it (every artifact of a build gets the same):
 #   OPENCODE_RUNE_VERSION, OPENCODE_RUNE_BUILD_CHANNEL   required; `opencode-desktop --version` must report them
-#   OPENCODE_RUNE_WINDOW_TITLE                           default "OpenCode" on stable, "OpenCode Dev" on dev/other
-#   OPENCODE_RUNE_BUNDLE_ID                              default "ai.opencode.desktop" on stable, "ai.opencode.desktop.dev" on dev, "ai.opencode.desktop.local" on other
-#   OPENCODE_RUNE_URL_SCHEME                             default "opencode" on stable/dev, "opencode-local" on other
+#   OPENCODE_RUNE_WINDOW_TITLE                           default "OpenCodex" on stable, "OpenCodex Dev" on dev/other
+#   OPENCODE_RUNE_BUNDLE_ID                              default "ai.opencodex.desktop" on stable, "ai.opencodex.desktop.dev" on dev, "ai.opencodex.desktop.local" on other
+#   OPENCODE_RUNE_URL_SCHEME                             default "opencodex" on stable/dev, "opencodex-local" on other
 #
 # -Cargo runs cargo another way, such as a build throttle ("pwsh tools/cargo.ps1 +1.99.1").
 #

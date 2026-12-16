@@ -615,11 +615,10 @@ fn match_scrubbed_home_path(
 fn is_allowlisted_home_subpath(subpath: &str) -> bool {
     const APP_IDS: &[&str] = &[
         "opencode",
-        "rune-opencode",
-        "opencode-rune",
+        "rune-opencodex",
+        "opencodex-rune",
         "co.anomaly.opencode",
-        "ai.opencode.desktop",
-        "anomaly.opencode-rune",
+        "ai.opencodex.desktop",
     ];
     if subpath.split(['/', '\\']).any(|s| s == "..") {
         return false;

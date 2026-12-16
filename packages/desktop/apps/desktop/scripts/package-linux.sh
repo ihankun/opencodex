@@ -12,37 +12,37 @@ expected="opencode-rune $version (${OPENCODE_RUNE_BUILD_CHANNEL:?})"
 # (packages/desktop/src/main/identity.ts; apps/desktop/src/workspace/lifecycle/launch/boot.rs).
 case $OPENCODE_RUNE_BUILD_CHANNEL in
   stable)
-    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCode}
-    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencode.desktop}
+    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCodex}
+    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencodex.desktop}
     icon_assets=$(dirname "$0")/../assets/icon-prod
-    slug=opencode
-    deb_replaces=$'Replaces: opencode\n'
-    compat_relaunch_dir=opt/OpenCode
-    compat_relaunch_link=opt/OpenCode/ai.opencode
+    slug=opencodex
+    deb_replaces=
+    compat_relaunch_dir=opt/OpenCodex
+    compat_relaunch_link=opt/OpenCodex/ai.opencodex
     ;;
   dev)
-    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCode Dev}
-    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencode.desktop.dev}
+    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCodex Dev}
+    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencodex.desktop.dev}
     icon_assets=$(dirname "$0")/../assets/icon-dev
-    slug=opencode-dev
-    deb_replaces=$'Replaces: opencode-dev\n'
-    compat_relaunch_dir="opt/OpenCode Dev"
-    compat_relaunch_link="opt/OpenCode Dev/ai.opencode.desktop.dev"
+    slug=opencodex-dev
+    deb_replaces=
+    compat_relaunch_dir="opt/OpenCodex Dev"
+    compat_relaunch_link="opt/OpenCodex Dev/ai.opencodex.desktop.dev"
     ;;
   beta)
-    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCode (Rune) Beta}
-    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-opencode-rune}
-    icon_assets=$(dirname "$0")/../assets/icon
-    slug=opencode-rune
+    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCodex Beta}
+    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencodex.desktop.beta}
+    icon_assets=$(dirname "$0")/../assets/icon-prod
+    slug=opencodex-beta
     deb_replaces=
-    compat_relaunch_dir=
-    compat_relaunch_link=
+    compat_relaunch_dir="opt/OpenCodex Beta"
+    compat_relaunch_link="opt/OpenCodex Beta/ai.opencodex.desktop.beta"
     ;;
   *)
-    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCode Dev}
-    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencode.desktop.local}
+    app_name=${OPENCODE_RUNE_APP_NAME:-OpenCodex Dev}
+    wm_class=${OPENCODE_RUNE_BUNDLE_ID:-ai.opencodex.desktop.local}
     icon_assets=$(dirname "$0")/../assets/icon-dev
-    slug=opencode-dev-local
+    slug=opencodex-dev-local
     deb_replaces=
     compat_relaunch_dir=
     compat_relaunch_link=
@@ -74,9 +74,9 @@ doc=share/doc/$slug
 scheme=${OPENCODE_RUNE_URL_SCHEME:-}
 if [[ -z $scheme ]]; then
   case $OPENCODE_RUNE_BUILD_CHANNEL in
-    stable|dev) scheme=opencode ;;
-    beta) scheme=opencode-rune-beta ;;
-    *) scheme=opencode-local ;;
+    stable|dev) scheme=opencodex ;;
+    beta) scheme=opencodex-beta ;;
+    *) scheme=opencodex-local ;;
   esac
 fi
 scheme=${scheme,,}
@@ -169,11 +169,11 @@ cat > "$root/usr/$apparmor_src" <<EOF
 abi <abi/4.0>,
 include <tunables/global>
 
-profile opencode-rune-browser-engine "@{HOME}/.local/state/co.anomaly.opencode/browser-engine/[0-9]*/OpenCode Browser Engine/opencode-browser-engine{,-helper}" flags=(unconfined) {
+profile opencodex-rune-browser-engine "@{HOME}/.local/state/co.anomaly.opencode/browser-engine/[0-9]*/OpenCode Browser Engine/opencode-browser-engine{,-helper}" flags=(unconfined) {
   userns,
 
   # Site-specific additions and overrides. See local/README for details.
-  include if exists <local/opencode-rune-browser-engine>
+  include if exists <local/opencodex-rune-browser-engine>
 }
 EOF
 chmod 0644 "$root/usr/$apparmor_src"
@@ -192,13 +192,12 @@ Terminal=false
 MimeType=x-scheme-handler/$scheme;
 EOF
 chmod 0644 "$root/usr/$desktop"
-# Electron's stable launcher was `opencode-desktop.desktop`: pins that name it keep working. Hidden,
-# without the scheme, and without StartupWMClass so the menu shows one OpenCode, only the visible
-# file claims links, and desktops (notably GNOME <= 42) bind windows to `$desktop`.
-compat_desktop=share/applications/opencode-desktop.desktop
+# The fork's Electron launcher already used `$wm_class.desktop`, the same name as the Rune
+# package's, so no hidden upstream `opencode-desktop.desktop` compatibility launcher is shipped.
+compat_desktop=
 compat_rpm_install=""
 compat_rpm_files=""
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
+if [[ -n $compat_desktop && $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
   cat > "$root/usr/$compat_desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -213,9 +212,9 @@ EOF
   compat_rpm_files="/usr/$compat_desktop"
 fi
 if [[ -n $compat_relaunch_link ]]; then
-  # Electron's DebUpdater/RpmUpdater calls electron.app.relaunch() after dpkg/rpm upgrades package
-  # `opencode` (`/opt/OpenCode/ai.opencode`) or `opencode-dev`
-  # (`/opt/OpenCode Dev/ai.opencode.desktop.dev`). Ship a relative compat symlink to
+  # The Electron fork's DebUpdater/RpmUpdater calls electron.app.relaunch() after dpkg/rpm
+  # upgrades package `opencodex` (`/opt/OpenCodex/ai.opencodex`) or `opencodex-dev`
+  # (`/opt/OpenCodex Dev/ai.opencodex.desktop.dev`). Ship a relative compat symlink to
   # `/usr/bin/$slug` so relaunch succeeds instead of ENOENT; `/proc/self/exe` canonicalizes
   # through the symlink to `/usr/bin/$slug`, preserving Deb/Rpm install detection.
   install -d -m 0755 "$root/opt" "$root/$compat_relaunch_dir"
@@ -236,7 +235,7 @@ find "$root/usr" -type d -exec chmod 0755 {} +
 # REST API asset endpoint (curl's built-in --retry ignores non-standard status codes like HTTP 618).
 fetch_appimage_runtime() {
   local dest=$1
-  local cache_file=${OPENCODE_RUNE_APPIMAGE_RUNTIME:-"${XDG_CACHE_HOME:-$HOME/.cache}/opencode-rune/appimage-runtime/20251108/runtime-$machine"}
+  local cache_file=${OPENCODE_RUNE_APPIMAGE_RUNTIME:-"${XDG_CACHE_HOME:-$HOME/.cache}/opencodex-rune/appimage-runtime/20251108/runtime-$machine"}
   if [[ -f "$cache_file" ]] && echo "$runtime_sha  $cache_file" | sha256sum --check --status 2>/dev/null; then
     cp "$cache_file" "$dest"
     return 0
@@ -334,7 +333,7 @@ ln -s "usr/$desktop" "$work/AppDir/$wm_class.desktop"
     printf 'usr/share/%s/opencode-cli -32000\n' "$slug"
   fi
 } > "$work/squashfs.sort"
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
+if [[ -n $compat_desktop && $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
   zstd_level=19
   deb_xz_flags=(-Zxz)
 else
@@ -385,10 +384,6 @@ fi
 pkg_version=${version/-/\~}
 pkg_version=${pkg_version//-/.}
 rpm_obsoletes=
-case $OPENCODE_RUNE_BUILD_CHANNEL in
-  stable) rpm_obsoletes=$'Obsoletes: opencode < '$pkg_version$'\n' ;;
-  dev) rpm_obsoletes=$'Obsoletes: opencode-dev < '$pkg_version$'\n' ;;
-esac
 mkdir -p "$work/rpm"
 cat > "$work/app.spec" <<EOF
 %global __provides_exclude_from ^/usr/lib/$slug/.*$
@@ -420,9 +415,9 @@ $cli_rpm_files
 %post
 if command -v apparmor_status >/dev/null 2>&1 && apparmor_status --enabled >/dev/null 2>&1; then
   if command -v apparmor_parser >/dev/null 2>&1 && apparmor_parser --skip-kernel-load --debug /usr/$apparmor_src >/dev/null 2>&1; then
-    install -Dm644 /usr/$apparmor_src /etc/apparmor.d/opencode-rune-browser-engine || true
+    install -Dm644 /usr/$apparmor_src /etc/apparmor.d/opencodex-rune-browser-engine || true
     if ! { [ -x /usr/bin/ischroot ] && /usr/bin/ischroot; }; then
-      apparmor_parser --replace --write-cache --skip-read-cache /etc/apparmor.d/opencode-rune-browser-engine || true
+      apparmor_parser --replace --write-cache --skip-read-cache /etc/apparmor.d/opencodex-rune-browser-engine || true
     fi
   fi
 fi
@@ -447,23 +442,23 @@ if [ -d /usr/share/icons/hicolor ]; then
     gtk4-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
   fi
 fi
-if [ "\$1" = "0" ] && [ -f /etc/apparmor.d/opencode-rune-browser-engine ] && [ ! -f /usr/share/opencode/apparmor-profile ] && [ ! -f /usr/share/opencode-dev/apparmor-profile ] && [ ! -f /usr/share/opencode-rune/apparmor-profile ]; then
+if [ "\$1" = "0" ] && [ -f /etc/apparmor.d/opencodex-rune-browser-engine ] && [ ! -f /usr/share/opencodex/apparmor-profile ] && [ ! -f /usr/share/opencodex-dev/apparmor-profile ] && [ ! -f /usr/share/opencodex-beta/apparmor-profile ]; then
   if command -v apparmor_parser >/dev/null 2>&1 && ! { [ -x /usr/bin/ischroot ] && /usr/bin/ischroot; }; then
-    apparmor_parser --remove /etc/apparmor.d/opencode-rune-browser-engine >/dev/null 2>&1 || true
+    apparmor_parser --remove /etc/apparmor.d/opencodex-rune-browser-engine >/dev/null 2>&1 || true
   fi
-  rm -f /etc/apparmor.d/opencode-rune-browser-engine
+  rm -f /etc/apparmor.d/opencodex-rune-browser-engine
 fi
 EOF
 # The same for an opencode-rune package from before the shared profile: its %postun removes the file.
 if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable || $OPENCODE_RUNE_BUILD_CHANNEL == dev ]]; then
   cat >> "$work/app.spec" <<EOF
 
-%triggerpostun -- opencode-rune
+%triggerpostun -- opencodex-beta
 if [ -f /usr/share/$slug/apparmor-profile ] && command -v apparmor_status >/dev/null 2>&1 && apparmor_status --enabled >/dev/null 2>&1; then
   if command -v apparmor_parser >/dev/null 2>&1 && apparmor_parser --skip-kernel-load --debug /usr/share/$slug/apparmor-profile >/dev/null 2>&1; then
-    install -Dm644 /usr/share/$slug/apparmor-profile /etc/apparmor.d/opencode-rune-browser-engine || true
+    install -Dm644 /usr/share/$slug/apparmor-profile /etc/apparmor.d/opencodex-rune-browser-engine || true
     if ! { [ -x /usr/bin/ischroot ] && /usr/bin/ischroot; }; then
-      apparmor_parser --replace --write-cache --skip-read-cache /etc/apparmor.d/opencode-rune-browser-engine || true
+      apparmor_parser --replace --write-cache --skip-read-cache /etc/apparmor.d/opencodex-rune-browser-engine || true
     fi
   fi
 fi
@@ -479,7 +474,7 @@ rpm -qp --list "$stem.rpm" | grep -Fx "/usr/bin/$slug"
 for size in 16 22 24 32 48 64 128 256 512; do
   rpm -qp --list "$stem.rpm" | grep -Fx "/usr/$icon_dir/${size}x${size}/apps/$slug.png"
 done
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
+if [[ -n $compat_desktop && $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
   rpm -qp --list "$stem.rpm" | grep -Fx "/usr/$compat_desktop"
 fi
 if [[ -n $compat_relaunch_link ]]; then
@@ -502,7 +497,7 @@ set -e
 # postrm removed the shared /etc file.
 if [ "${1:-}" = "configure" ] || [ "${1:-}" = "triggered" ]; then
   SRC=/usr/share/@SLUG@/apparmor-profile
-  DST=/etc/apparmor.d/opencode-rune-browser-engine
+  DST=/etc/apparmor.d/opencodex-rune-browser-engine
   if [ -f "$SRC" ] && command -v apparmor_status >/dev/null 2>&1 && apparmor_status --enabled >/dev/null 2>&1; then
     if command -v apparmor_parser >/dev/null 2>&1 && apparmor_parser --skip-kernel-load --debug "$SRC" >/dev/null 2>&1; then
       install -Dm644 "$SRC" "$DST"
@@ -528,15 +523,15 @@ EOF
 # An opencode-rune from before the two shared the profile removes it in its postrm; this package is
 # told of that change in its folder and restores the file.
 if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable || $OPENCODE_RUNE_BUILD_CHANNEL == dev ]]; then
-  echo "interest-noawait /usr/share/opencode-rune" > "$root/DEBIAN/triggers"
+  echo "interest-noawait /usr/share/opencodex-beta" > "$root/DEBIAN/triggers"
   chmod 0644 "$root/DEBIAN/triggers"
 fi
 cat > "$root/DEBIAN/postrm" <<'EOF'
 #!/bin/sh
 set -e
 if [ "${1:-}" = "remove" ] || [ "${1:-}" = "purge" ]; then
-  DST=/etc/apparmor.d/opencode-rune-browser-engine
-  if [ -f "$DST" ] && [ ! -f /usr/share/opencode/apparmor-profile ] && [ ! -f /usr/share/opencode-dev/apparmor-profile ] && [ ! -f /usr/share/opencode-rune/apparmor-profile ]; then
+  DST=/etc/apparmor.d/opencodex-rune-browser-engine
+  if [ -f "$DST" ] && [ ! -f /usr/share/opencodex/apparmor-profile ] && [ ! -f /usr/share/opencodex-dev/apparmor-profile ] && [ ! -f /usr/share/opencodex-beta/apparmor-profile ]; then
     if command -v apparmor_parser >/dev/null 2>&1 && ! { [ -x /usr/bin/ischroot ] && /usr/bin/ischroot; }; then
       apparmor_parser --remove "$DST" >/dev/null 2>&1 || true
     fi
@@ -579,7 +574,7 @@ grep -Fxq "MimeType=x-scheme-handler/$scheme;" "$work/installed/usr/$desktop"
 for size in 16 22 24 32 48 64 128 256 512; do
   [[ -f "$work/installed/usr/$icon_dir/${size}x${size}/apps/$slug.png" ]]
 done
-if [[ $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
+if [[ -n $compat_desktop && $OPENCODE_RUNE_BUILD_CHANNEL == stable ]]; then
   grep -Fxq "NoDisplay=true" "$work/installed/usr/$compat_desktop"
   if grep -q "^MimeType=" "$work/installed/usr/$compat_desktop"; then echo "The hidden desktop file must not claim the scheme" >&2; exit 1; fi
   if grep -q "^StartupWMClass=" "$work/installed/usr/$compat_desktop"; then echo "The hidden desktop file must not claim StartupWMClass" >&2; exit 1; fi
