@@ -120,20 +120,21 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   providers: Schema.Record(Schema.String, ConfigProvider.Info).pipe(optional),
   identities: Schema.Record(Schema.String, ConfigIdentity.Info).pipe(optional).annotate({
     description:
-      "Named ways to get a token from a company identity provider, which providers and remote MCP servers name in `identity`. Requires the identities flag.",
+      "Named ways to get a token from a company identity provider, which providers and remote MCP servers name in `identity`.",
   }),
   experimental: ConfigExperimental.Info.pipe(optional),
 }) {}
 
+const AgentPatch = Schema.Struct({
+  model: Schema.NullOr(ConfigModel.Short).pipe(optional),
+})
+
 export const Patch = Schema.Struct({
   shell: Schema.NullOr(Schema.String).pipe(optional),
-  agents: Schema.Struct({
-    title: Schema.Struct({
-      model: Schema.NullOr(ConfigModel.Short).pipe(optional),
-    }).pipe(optional),
-  }).pipe(optional),
+  agents: Schema.Record(Schema.NonEmptyString, AgentPatch).pipe(optional),
   experimental: Schema.Struct({
     mcp_apps: Schema.NullOr(Schema.Boolean).pipe(optional),
+    env_secrets: Schema.NullOr(Schema.Boolean).pipe(optional),
   }).pipe(optional),
 }).annotate({ identifier: "Config.Patch" })
 export interface Patch extends Schema.Schema.Type<typeof Patch> {}
